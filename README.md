@@ -3,7 +3,7 @@
 **作者：抖音「轩痕」**  
 **视频来源**　本项目蒸馏自抖音「夏末ys」的速通视频。
 
-在 Minecraft Java 版 1.16.1 里练习一条固定种子路线。从三木做斧、堡垒交易、珍珠赶路，到末地高桥坐船一箭，落进祭坛搭出四格高的火箭，最后活着回主世界。
+在 Minecraft Java 版 1.16.1 里练习一条固定种子路线。这个skill能够像抖音主播夏末ys一样进行速通，而且还有隐藏福利（火箭模型），采用的固定种子，如果你觉得这个项目有意思记得给我星标哦
 
 [自动控制器使用说明](skills/minecraft-ssg/references/controller.md) · [直接复制提示词](PROMPT.md) · [查看分段路线和火箭图](skills/minecraft-ssg/references/route.md) · [阅读 Skill](skills/minecraft-ssg/SKILL.md) · [下载 ZIP](https://github.com/chinabestpvper-sys/minecraft-ssg-skill/archive/refs/heads/main.zip)
 

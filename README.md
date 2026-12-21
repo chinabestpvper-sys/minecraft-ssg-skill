@@ -1,1 +1,86 @@
-# minecraft-ssg-skill
+# 我的世界速通Skill
+
+**作者：抖音「轩痕」**  
+**视频来源**　本项目蒸馏自抖音「夏末ys」的速通视频。
+
+在 Minecraft Java 版 1.16.1 里练习一条固定种子路线。从三木做斧、堡垒交易、珍珠赶路，到末地高桥坐船一箭，落进祭坛搭出四格高的火箭，最后活着回主世界。
+
+[直接复制提示词](PROMPT.md) · [查看分段路线和火箭图](skills/minecraft-ssg/references/route.md) · [阅读 Skill](skills/minecraft-ssg/SKILL.md) · [下载 ZIP](https://github.com/chinabestpvper-sys/minecraft-ssg-skill/archive/refs/heads/main.zip)
+
+## 先选一种用法
+
+| 你想做什么 | 怎么开始 |
+| --- | --- |
+| 让 AI 当教练 | 把 [PROMPT.md](PROMPT.md) 的整段提示词复制给 AI，附上当前坐标和背包物资。 |
+| 跟着路线自己跑 | 新建默认地形的单人生存世界，种子 `-6405782700478242821`，简单难度，关闭作弊。打开[路线手册](skills/minecraft-ssg/references/route.md)。 |
+| 在 Codex 里使用 | 将 [minecraft-ssg](skills/minecraft-ssg) 整个文件夹安装到技能目录，开新会话输入 `$minecraft-ssg`。 |
+| 复盘一局 | 用下方两个 Python 工具检查上柱角度和最终存档。 |
+
+**使用范围**　仓库包含中文 Skill、独立提示词、路线手册和两个离线辅助工具。安装 Skill 后，AI 可以规划路线、根据画面给出下一步、核对存档。自动操控游戏另需具备实时反馈和键鼠输入能力的控制器。本仓库未附 TAS 客户端、游戏文件、个人存档或原视频。
+
+## 安装到 Codex
+
+下载并解压 ZIP。复制里面的 `skills/minecraft-ssg` 文件夹到 `~/.codex/skills/`。如已设置 `CODEX_HOME`，改用其下的 `skills/`。也可以在解压后的仓库根目录打开 PowerShell 运行以下命令。
+
+```powershell
+$codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+$skills = Join-Path $codexHome 'skills'
+$target = Join-Path $skills 'minecraft-ssg'
+if (Test-Path -LiteralPath $target) { throw '已安装同名技能，请先检查原目录。' }
+New-Item -ItemType Directory -Path $skills -Force | Out-Null
+Copy-Item -LiteralPath './skills/minecraft-ssg' -Destination $target -Recurse
+```
+
+新开会话试一下。
+
+> $minecraft-ssg 我有 5 颗珍珠、3 根线、1 支箭、10 个普通黑曜石。该继续交易还是出发？列出还要检查的物资。
+
+这时应该预留三珠给末地，选下界两珠路线。三根线刚好做弓，羊毛缺了可用其他块。出发前还要核实船、木棍、食物、打火石和建造用方块。
+
+## 两个工具
+
+在仓库根目录运行，使用 Python 3.9+ 标准库。两个脚本都不联网，不修改存档。
+
+### 计算登柱角度
+
+[aim.py](skills/minecraft-ssg/scripts/aim.py) 输入起跳后第一刻的脚部 XYZ。下面是演示局第二颗末地珍珠的出手点。
+
+```sh
+python skills/minecraft-ssg/scripts/aim.py 29.815 62.42 12.663 --vy 0.3332 --health 11.5 --json
+```
+
+预期得到 `aim`，yaw 约 `60.117°`，pitch 约 `−47.927°`。若返回 `hold`，先按提示调整。工具不读取游戏，未模拟随机散布、实体和障碍物。
+
+### 检查通关存档
+
+[verify_run.py](skills/minecraft-ssg/scripts/verify_run.py) 读取单人世界里的 `level.dat`、`stats` 和 `advancements`。请先保存退出，把示例路径替换为包含 `level.dat` 的存档文件夹。
+
+```sh
+python skills/minecraft-ssg/scripts/verify_run.py "存档文件夹" --json
+```
+
+| 结果 | 含义 |
+| --- | --- |
+| `match` · 0 | 存档显示生存、关闭作弊、弓使用一次、击杀一条龙、无死亡记录、使用过船且乘船移动过、至少用过一颗珍珠、已过字幕且存活在主世界等。 |
+| `mismatch` · 1 | 有明确冲突。看 `mismatches`。例如已击杀但还在末地，继续完成出口流程。 |
+| `unknown` · 2 | 缺文件、版本不符或信息不足。即使已知其他冲突，缺项也会优先返回 `unknown`。同时核对 `mismatches`。 |
+
+统计是累计值。缺少死亡计数时，工具会对照游玩刻数与存活刻数来推断零死亡，并在 `zero_deaths_inferred` 标明。工具不验证种子或完整路线。通过检查也无法证明箭命中了谁、是否自动操作、火箭造型或精确用时。
+
+## 演示局分段
+
+以下是本项目实跑记录，计时从首个可操作刻开始。该局使用 TAS 自动走位和瞄准、珍珠和线的随机交易加权，以及预设的龙初始航向和航点。原版练习保留自然交易和龙航线。这些设置与时间仅用于复盘本项目，不代表原视频设置或排行榜成绩。
+
+| 事件 | 累计用时 |
+| --- | ---: |
+| 木材与工具准备完成 | 0:21.509 |
+| 进入下界 | 0:43.104 |
+| 堡垒物资齐备 | 0:55.302 |
+| 点燃回程门 | 1:11.603 |
+| 进入末地 | 1:18.452 |
+| 离船放箭，龙当时为 200 血 | 1:39.518 |
+| 确认落在祭坛内 | 1:40.050 |
+| 四格高火箭完成 | 1:54.350 |
+| 交还玩家操作 | 1:54.803 |
+
+交接后存档显示已看过字幕、存活回到主世界。回程没有单独的计时记录，因此不能据此认定两分钟内完成全程。

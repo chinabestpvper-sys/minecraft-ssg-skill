@@ -1,0 +1,4 @@
+interface:
+  display_name: "我的世界速通Skill"
+  short_description: "复盘与练习 Java 版 1.16.1 固定种子高桥一箭、落祭坛和火箭搭建"
+  default_prompt: "用 $minecraft-ssg 给我这条固定种子路线的分段目标，并检查这次速通是否完成。"

@@ -5,18 +5,38 @@
 
 在 Minecraft Java 版 1.16.1 里练习一条固定种子路线。从三木做斧、堡垒交易、珍珠赶路，到末地高桥坐船一箭，落进祭坛搭出四格高的火箭，最后活着回主世界。
 
-[直接复制提示词](PROMPT.md) · [查看分段路线和火箭图](skills/minecraft-ssg/references/route.md) · [阅读 Skill](skills/minecraft-ssg/SKILL.md) · [下载 ZIP](https://github.com/chinabestpvper-sys/minecraft-ssg-skill/archive/refs/heads/main.zip)
+[自动控制器使用说明](skills/minecraft-ssg/references/controller.md) · [直接复制提示词](PROMPT.md) · [查看分段路线和火箭图](skills/minecraft-ssg/references/route.md) · [阅读 Skill](skills/minecraft-ssg/SKILL.md) · [下载 ZIP](https://github.com/chinabestpvper-sys/minecraft-ssg-skill/archive/refs/heads/main.zip)
 
-## 先选一种用法
+## 让 AI 自动跑一局
+
+**已包含实跑控制器和构建脚本。** 能在游戏电脑上执行命令的 AI 可以直接启动、看进度和停止。每个游戏刻的走位、瞄准、挖放、合成和放箭都由游戏内的 Java 控制器执行。纯聊天或只在云端沙箱里运行代码的 AI 无法接管这台电脑。
+
+1. 用自己的启动器安装并运行一次原版 Minecraft Java 1.16.1，准备 Python 3.9+ 和完整的 JDK 17+。
+2. [下载整个仓库](https://github.com/chinabestpvper-sys/minecraft-ssg-skill/archive/refs/heads/main.zip)并解压。想让 AI 代跑，直接把 [PROMPT.md 第一段](PROMPT.md) 发给能在这台电脑上执行命令的 AI。
+3. 也可在解压后的仓库根目录自己运行。下面选择实跑演示模式和最多三次尝试。
+
+```sh
+cd skills/minecraft-ssg
+python scripts/ssg.py doctor
+python scripts/ssg.py start --mode demo --attempts 3
+```
+
+首次启动从本机安装的游戏构建独立实例 `1.16.1-SSG`，需要联网补齐缺失的构建依赖。打开新窗口后保持前台。**Esc 暂停，F8 交还玩家**。从同一目录运行 `python scripts/ssg.py status` 看进度，`python scripts/ssg.py stop` 停止。成功即停，每次重试新建世界，保留存档。
+
+- `demo` 使用珍珠和线的随机交易加权、预设龙航线。默认 `python scripts/ssg.py start` 保留自然交易和龙航线，尝试一局。两者都用 TAS 辅助操作，成功率和用时随实际情况变化。
+- `start` 使用本地测试身份。要通过自己已登录的启动器玩，或者游戏安装在其他目录，见[完整操作说明](skills/minecraft-ssg/references/controller.md)。
+- **公开版实测**　Windows、JDK 25、独立新世界、演示模式。控制器计时 1:49.744 放箭，1:50.304 确认落在祭坛内，2:04.597 完成四格火箭，2:09.290 进入字幕，2:12.452 确认存活回到主世界。此计时扣除了暂停。存档显示用弓一次、击杀一条龙、零死亡。
+
+## 其他用法
 
 | 你想做什么 | 怎么开始 |
 | --- | --- |
-| 让 AI 当教练 | 把 [PROMPT.md](PROMPT.md) 的整段提示词复制给 AI，附上当前坐标和背包物资。 |
+| 让 AI 当教练 | 把 [PROMPT.md](PROMPT.md) 的文字指导部分复制给 AI，附上当前坐标和背包物资。 |
 | 跟着路线自己跑 | 新建默认地形的单人生存世界，种子 `-6405782700478242821`，简单难度，关闭作弊。打开[路线手册](skills/minecraft-ssg/references/route.md)。 |
 | 在 Codex 里使用 | 将 [minecraft-ssg](skills/minecraft-ssg) 整个文件夹安装到技能目录，开新会话输入 `$minecraft-ssg`。 |
 | 复盘一局 | 用下方两个 Python 工具检查上柱角度和最终存档。 |
 
-**使用范围**　仓库包含中文 Skill、独立提示词、路线手册和两个离线辅助工具。安装 Skill 后，AI 可以规划路线、根据画面给出下一步、核对存档。自动操控游戏另需具备实时反馈和键鼠输入能力的控制器。本仓库未附 TAS 客户端、游戏文件、个人存档或原视频。
+[控制器源码](skills/minecraft-ssg/scripts/controller)和[命令行脚本](skills/minecraft-ssg/scripts/ssg.py)随 Skill 一起安装。仓库不分发 Minecraft 客户端、游戏资源、个人存档、登录资料或原视频。
 
 ## 安装到 Codex
 
@@ -37,7 +57,7 @@ Copy-Item -LiteralPath './skills/minecraft-ssg' -Destination $target -Recurse
 
 这时应该预留三珠给末地，选下界两珠路线。三根线刚好做弓，羊毛缺了可用其他块。出发前还要核实船、木棍、食物、打火石和建造用方块。
 
-## 两个工具
+## 两个复盘工具
 
 在仓库根目录运行，使用 Python 3.9+ 标准库。两个脚本都不联网，不修改存档。
 
@@ -67,7 +87,7 @@ python skills/minecraft-ssg/scripts/verify_run.py "存档文件夹" --json
 
 统计是累计值。缺少死亡计数时，工具会对照游玩刻数与存活刻数来推断零死亡，并在 `zero_deaths_inferred` 标明。工具不验证种子或完整路线。通过检查也无法证明箭命中了谁、是否自动操作、火箭造型或精确用时。
 
-## 演示局分段
+## 较早一次实跑的分段记录
 
 以下是本项目实跑记录，计时从首个可操作刻开始。该局使用 TAS 自动走位和瞄准、珍珠和线的随机交易加权，以及预设的龙初始航向和航点。原版练习保留自然交易和龙航线。这些设置与时间仅用于复盘本项目，不代表原视频设置或排行榜成绩。
 

@@ -164,4 +164,3 @@ if __name__ == "__main__":
         if hasattr(stream, "reconfigure") and not stream.isatty():
             stream.reconfigure(encoding="utf-8")
     sys.exit(main())
-

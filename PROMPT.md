@@ -3,7 +3,21 @@
 **作者：抖音「轩痕」**  
 本项目蒸馏自抖音「夏末ys」的速通视频。
 
-复制下面整段即可独立使用。可以在末尾加上当前坐标、背包和截图，或者指定只练哪一段。
+## 给能在玩家电脑上运行脚本的 AI
+
+下面这段用于启动控制器。先[下载整个仓库](https://github.com/chinabestpvper-sys/minecraft-ssg-skill/archive/refs/heads/main.zip)并解压，或让有本地命令权限的 AI 自行下载。示例明确选择演示设置并授权最多三局，保留自然规则时把 demo 换成 natural 并删掉两项规则改动。
+
+```text
+请用抖音「轩痕」的《我的世界速通Skill》帮我跑固定种子单人速通，路线蒸馏自抖音「夏末ys」的速通视频。仓库为 https://github.com/chinabestpvper-sys/minecraft-ssg-skill 。先找本机安装的技能或解压后的仓库，必要时下载公开源码，阅读 skills/minecraft-ssg/references/controller.md。仅在我运行 Minecraft 的电脑上执行。
+
+我授权本次用独立测试实例和本地单人测试身份，演示模式允许珍珠与线交易加权、预设龙航线。最多尝试三局，成功即停。保留所有存档。不要读取我的登录资料或接管其他游戏窗口。
+进入含 SKILL.md 的 minecraft-ssg 目录，使用本机 Python 运行 scripts/ssg.py doctor 和 scripts/ssg.py status。没有进行中的请求并确认环境可用后，运行 python scripts/ssg.py start --mode demo --attempts 3。需要时给每条命令传同一个 --game 路径。
+不需要你模拟系统鼠标或识别屏幕，控制器在游戏内执行。每约 3 秒调用 python scripts/ssg.py status，核实同一 session 在运行。阶段变化时汇报。遇到 paused 等我恢复，遇到错误检查具体原因，不要重复拉起游戏。只有 finished 才能说已回主世界。我说停时马上执行 python scripts/ssg.py stop 并核实停止结果。若你只能在云端沙箱执行代码，请明确说明无法连接我的游戏。
+```
+
+## 只用文字指导
+
+以下提示词不依赖本地脚本。可以附上当前坐标、背包和截图，或者指定只练哪一段。
 
 ```text
 我的世界速通Skill

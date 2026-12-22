@@ -21,7 +21,10 @@ python scripts/ssg.py doctor
 python scripts/ssg.py start --mode demo --attempts 3
 ```
 
-首次启动从本机安装的游戏构建独立实例 `1.16.1-SSG`，需要联网补齐缺失的构建依赖。打开新窗口后保持前台。**Esc 暂停，F8 交还玩家**。从同一目录运行 `python scripts/ssg.py status` 看进度，`python scripts/ssg.py stop` 停止。成功即停，每次重试新建世界，保留存档。
+首次启动从本机安装的游戏构建独立实例 `1.16.1-SSG`，需要联网补齐缺失的构建依赖。打开新窗口后保持前台。**Esc 暂停，F8 交还玩家**。从同一目录运行 `python scripts/ssg.py status` 看进度，`python scripts/ssg.py stop` 停止。成功即停，每次重试新建世界。
+
+- **失败局自动清理**　只清理本次新建且确认失败的存档，保留通关、已观察到击杀、玩家接管和已有的世界。复盘时可在 `start` 或 `arm` 后加 `--keep-failed`。已有旧版实例的用户更新后先运行 `python scripts/ssg.py build`。
+- **堡垒交易**　上层猪灵死亡或不接金时，用预留金锭沿现成通道找下方的成年猪灵，不挖地板。拿够五颗珍珠就继续赶路。
 
 - `demo` 使用珍珠和线的随机交易加权、预设龙航线。默认 `python scripts/ssg.py start` 保留自然交易和龙航线，尝试一局。两者都用 TAS 辅助操作，成功率和用时随实际情况变化。
 - `start` 使用本地测试身份。要通过自己已登录的启动器玩，或者游戏安装在其他目录，见[完整操作说明](skills/minecraft-ssg/references/controller.md)。

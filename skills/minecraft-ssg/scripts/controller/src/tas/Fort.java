@@ -12,10 +12,13 @@ import static tas.T.*;
 
 public class Fort {
  static boolean sticksMade;
+ static final int RESERVE=3;
+ static LowerTrade lower;
  static final java.util.HashMap<Integer,Integer> offers=new java.util.HashMap<>();
  static int step,age,tx,tz,ty,due,tossed,start,first,probe,late;
  static void reset(){
    sticksMade=false;
+   lower=null;
    offers.clear();
    step=age=tx=tz=ty=due=tossed=start=first=probe=late=0;
  }
@@ -41,6 +44,9 @@ public class Fort {
  static boolean chest(int i,int k,Item marker,Item... want){
    if(!(p.containerMenu instanceof ChestMenu m)){
      if(age%4==1){
+       // A pearl drop may fill the hotbar slot emptied by the final ingot.
+       // Right-click chests with a non-usable item so a miss cannot spend it.
+       if(p.getMainHandItem().getItem()==ENDER_PEARL)select(count(STICK)>0?STICK:WOODEN_AXE);
        if(!use(i,72,k,null)&&age%12==1)log("Fort chest blocked "+i+","+k+" "+c.hitResult);
      }
      return false;
@@ -85,9 +91,10 @@ public class Fort {
    }
    if(best==null)return false;
    select(GOLD_INGOT);aim(best.getX(),best.getY()+1.15,best.getZ());
-   int before=count(GOLD_INGOT); if(!T.entityUse(best))return false;
+   if(!T.entityUse(best))return false;
+   // The server confirms a right-click on a later tick. Do not also drop a bar.
+   due=tick+3;
    offers.put(best.getId(),tick);
-   if(count(GOLD_INGOT)>=before)return false;
    if(start==0){start=time;log("Fort first hand offer t="+time+" at "+best.position());}
    return true;
  }
@@ -136,14 +143,22 @@ public class Fort {
       if(p.isUsingItem()&&eat())return;
       stage(10);walk(7.76,10.6);return;
    }
-   late=nearby==0&&pearl==null?late+1:0;
-   if(age>125&&late>=45)fail("Fort has no nearby merchants");
-   if(tick>1260 || tick>1200 && age>113 && pearl==null)fail("pace: no pearl trade at 60s");
+   // The first trade takes about 120 ticks. Never charge time spent in the
+   // overworld against an in-progress offer, or forget a pearl still in flight.
+   late=busy==0 && pearl==null ? late+1 : 0;
+   if(LowerTrade.leaveUpper(age,late,nearby,busy,pearl!=null,count(GOLD_INGOT))){
+      if(p.isUsingItem()&&eat())return;
+      log("Fort fallback upper="+nearby+" busy="+busy+" gold="+count(GOLD_INGOT)+" pearls="+pearls);
+      lower=new LowerTrade();
+      if(lower.west())stage(18);
+      else {stage(10);walk(7.76,10.6);}
+      return;
+   }
    if(age>655||age>152&&pearl==null&&ground+busy+count(GOLD_INGOT)==0)fail("no pearl trade");
-   if(count(GOLD_INGOT)>0&&!p.isUsingItem()&&tick>=due&&pearl==null){
-     if(merchant!=null&&give()){due=tick+1;return;}
+   if(nearby>0&&count(GOLD_INGOT)>RESERVE&&!p.isUsingItem()&&tick>=due&&pearl==null){
+     if(merchant!=null&&give())return;
      // Keep enough recovered ingots to serve a piglin when its offhand clears.
-     if(ground<Math.max(1,nearby-busy)&&count(GOLD_INGOT)>(busy>0?2:0)){
+     if(ground<Math.max(1,nearby-busy)){
        due=tick+2;toss();return;
      }
    }
@@ -165,7 +180,7 @@ public class Fort {
  public static boolean run(){
    age++;
    if(age%35==1)log("Fort step="+step+" t="+age+" y="+y+" slot="+p.getMainHandItem()+" "+p.containerMenu+" health="+p.getHealth());
-   if(age>190&&step!=9)fail("Fort stuck "+step+" "+bag());
+   if(age>190&&step!=9&&step!=18)fail("Fort stuck "+step+" "+bag());
    if(p.isInLava()){go(7.53,z>15?19.5:9.5,.18,true,true);return false;}
    switch(step){
      case 0->{
@@ -191,10 +206,10 @@ public class Fort {
        else if(!p.containerMenu.getSlot(1).hasItem()&&count(GOLD_BLOCK)>0)fill(GOLD_BLOCK,1);
      }
      case 4->{
-       if(count(GOLD_INGOT)>0&&age<=10){
+       if(tick<due)break;
+       if(count(GOLD_INGOT)>RESERVE&&age<=15){
           if(!give())toss();
           if(age==1||age==5||age==9)log("Fort give "+age+" left="+count(GOLD_INGOT)+" tossed="+tossed);
-          if(age==9)stage(5);
        }else if(age>1)stage(5);
      }
      case 5->{
@@ -210,7 +225,11 @@ public class Fort {
      case 9->trade();
      case 10->{if(z>10.12&&x<8.55)stage(11);else walk(7.76,10.6);}
      case 11->{if(z>=11.45&&x>=8.75)stage(12);else walk(9.45,11.95);}
-     case 12->{if(age<5&&count(GOLD_INGOT)>2){select(GOLD_INGOT);look(135,56);T.sync();drop();}if(z>=15.3)stage(13);else walk(9.45,16.3);}
+     case 12->{
+       if(lower==null && age<5 && count(GOLD_INGOT)>2){select(GOLD_INGOT);look(135,56);T.sync();drop();}
+       if(z>=15.3)stage(lower==null?13:18);else walk(9.45,16.3);
+     }
+     case 18->{if(lower.tickTrade()){lower=null;stage(13);}}
      case 13->{if(z>16.6&&count(GOLD_INGOT)>0){select(GOLD_INGOT);look(age%2==0?43:0,17);T.sync();drop();}if(y>=71.95&&z>18.6)stage(14);else walk(6.63,19.34);}
      case 14->{if(count(GOLD_INGOT)>0){select(GOLD_INGOT);look(-48,45);T.sync();drop();}if(center(6.80,21.08,.18))stage(15);if(z>=20.8)keys("shift");}
      case 15->{

@@ -26,7 +26,9 @@ python scripts/ssg.py status
 | `python scripts/ssg.py start` | 默认自然模式，保留自然掉落、交易和龙航线，尝试一局。 |
 | `python scripts/ssg.py start --mode demo --attempts 3` | 复现实跑设置，珍珠和线交易权重各 200/783，预设末影龙的初始航向和航点，最多三局。 |
 
-两种模式都有自动输入和瞄准，都属于 TAS 辅助练习。演示局保留伤害判定和随机交易，不保证每局都有足够物资或合适的射击窗口。自然模式更依赖运气。单次请求最多 100 局，成功就停。每次失败重试都会新建一个存档，注意可用磁盘空间。
+两种模式都有自动输入和瞄准，都属于 TAS 辅助练习。演示局保留伤害判定和随机交易，不保证每局都有足够物资或合适的射击窗口。自然模式更依赖运气。单次请求最多 100 局，成功就停。每次重试都会新建世界。
+
+**失败存档默认自动清理。** 死亡或路线失败后，控制器退出该局，核对世界目录、本次请求与局号，再用游戏自带的存档锁和删除功能清理，最后一局也适用。已观察到击杀、已通关、玩家接管、主动停止、意外异常或归属不明的世界会保留。不扫描以前的存档。需要保留失败局复盘时，在 `start` 或 `arm` 后加 `--keep-failed`。例如 `python scripts/ssg.py start --keep-failed`。
 
 游戏窗口打开后保持前台。Esc 暂停，回到游戏后继续。**F8 结束自动操作并交还玩家**。AI 随时可以通过下列命令观察或停止，`stop` 不会强制结束 Java 进程。
 
@@ -86,18 +88,20 @@ python scripts/ssg.py stop --game "E:\Games\.minecraft"
 | `end-40`、`end-41`、`end-8` | 桥尖投回程珠、放船、离船、出箭 |
 | `end-9` 至 `end-11` | 等待珍珠落点、进祭坛、搭火箭、等出口开启 |
 
+`deleted_failed` 是本次请求累计删除的失败局数。`cleanup` 显示当前局的清理结果，`none` 表示未执行，`deleted` 表示已删除，`kept` 表示跳过，`error` 表示清理出错，详见 `speedrun.log`。新一局会重置 `cleanup`。
+
 `connected` 表示独立客户端仍持有运行锁。任务结束后专用窗口可以继续开着。`elapsed` 使用控制器的计时口径，会扣除暂停。`dragon_death_observed` 是对龙血量和死亡阶段的判断。终点以 `finished` 为准。
 
 ## 5　复盘与排错
 
 - 实例目录里的 `speedrun.log` 记录出手和路线事件，`status.json` 是最近一次状态，直接启动的客户端输出在 `launcher.log`。日志和存档都只留在本地。
-- 在 `saves` 下找到本次 `world` 对应的目录。保存退出后可运行 `python scripts/verify_run.py "该世界文件夹" --json`。结合日志里的 `FIRE after boat`、`FOUNTAIN`、`ROCKET complete`、`FINISHED: WinScreen`、`HOME alive` 判断全流程。
+- 复盘保留的存档时，在 `saves` 下找到本次 `world` 对应的目录。保存退出后可运行 `python scripts/verify_run.py "该世界文件夹" --json`。结合日志里的 `FIRE after boat`、`FOUNTAIN`、`ROCKET complete`、`FINISHED: WinScreen`、`HOME alive` 判断全流程。
 - 报缺少依赖时，先通过自己的启动器补齐 Java 1.16.1。构建时会校验本机原版客户端，优先复用本机文件，按需下载 Mojang 的 1.16.1 映射、Fabric Loader 0.16.14、ASM 9.8 和 Log4j 2.22.1，并校验固定摘要。映射与构建缓存放入专用实例的 `.build`，缺少的 Log4j 组件会补到游戏根目录的 `libraries`。
 - 卡在 `pending` 时，检查是否进入了错误的版本目录、启动器是否替换了专用 JAR。`doctor` 仅检查本机原版、资源和 JDK，不验证网络或显卡。
-- `pace: no cooked food`、`pace: no pearl trade` 是原实跑的限时重开策略。想多试时在下一次已授权的请求中增加 `--attempts`。`no natural approach` 表示预测不到可用的自然航线。切换演示设置前要先得到玩家允许。
+- `pace: no cooked food` 表示开局未及时拿到熟肉。`Fort fallback` 表示上层交易不足，后续 `Lower WEST` 和 `Lower PASSAGE` 分别记录西侧和南侧通道的交易，`Lower rejoin` 表示已带够珍珠返回路线。交易等待从到达对应位置开始计算。想多试时在下一次已授权的请求中增加 `--attempts`。`no natural approach` 表示预测不到可用的自然航线。切换演示设置前要先得到玩家允许。
 
 ## 6　源码入口
 
-[ssg.py](../scripts/ssg.py) 处理启动和状态查询。[构建脚本](../scripts/controller/build_profile.py) 用本地客户端生成独立版本。[Hooks.java](../scripts/controller/build/Hooks.java) 接入客户端更新、渲染和演示航线。[Live.java](../scripts/controller/src/tas/Live.java) 管理暂停、接管和重试。[T.java](../scripts/controller/src/tas/T.java) 执行按键、准星检测和物品栏交互。[Driver.java](../scripts/controller/src/tas/Driver.java) 调度开局、堡垒、赶路和传送门。[End.java](../scripts/controller/src/tas/End.java) 执行高桥坐船一箭与火箭搭建。
+[ssg.py](../scripts/ssg.py) 处理启动和状态查询。[构建脚本](../scripts/controller/build_profile.py) 用本地客户端生成独立版本。[Hooks.java](../scripts/controller/build/Hooks.java) 接入客户端更新、渲染和演示航线。[Live.java](../scripts/controller/src/tas/Live.java) 管理暂停、接管和重试。[T.java](../scripts/controller/src/tas/T.java) 执行按键、准星检测和物品栏交互。[Driver.java](../scripts/controller/src/tas/Driver.java) 调度开局、堡垒、赶路和传送门。[Fort.java](../scripts/controller/src/tas/Fort.java) 与 [LowerTrade.java](../scripts/controller/src/tas/LowerTrade.java) 处理堡垒交易和换位。[FailedSave.java](../scripts/controller/src/tas/FailedSave.java) 核验并清理本局失败存档。[End.java](../scripts/controller/src/tas/End.java) 执行高桥坐船一箭与火箭搭建。
 
 请分享本仓库源码或公开的源码 ZIP。不要把本地构建出的客户端、映射、游戏资源、账号目录或存档一起打包。

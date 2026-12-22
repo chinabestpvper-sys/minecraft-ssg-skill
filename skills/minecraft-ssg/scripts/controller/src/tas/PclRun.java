@@ -21,7 +21,10 @@ final class PclRun {
     static Path dir;
     static boolean initialized;
     static volatile String mode = "natural";
-    static int attempts, attempt, next;
+    static int attempts, attempt, next, removed;
+    static boolean clean;
+    static String cleanup = "none";
+    static FailedSave owned;
     static String session = "";
     static long lastWrite;
     static String lastState = "";
@@ -49,9 +52,12 @@ final class PclRun {
         Files.move(request, consumed, REPLACE_EXISTING);
         if (Files.size(consumed) > 128) throw new IOException("Bad request length");
         String[] a = Files.readString(consumed).trim().split(" ");
-        if (a.length != 4 || !a[0].matches("[a-f0-9]{32}") || !a[1].matches("demo|natural")
+        if ((a.length != 4 && a.length != 5) || (a.length == 5 && !a[4].matches("clean|keep"))
+                || !a[0].matches("[a-f0-9]{32}") || !a[1].matches("demo|natural")
                 || !a[2].matches("[1-9][0-9]?|100") || !a[3].matches("[0-9]{10,12}"))
             throw new IOException("Invalid run request");
+        // Old requests did not authorize cleanup.
+        clean = a.length == 5 && a[4].equals("clean");
         session = a[0];
         mode = a[1];
         attempts = Integer.parseInt(a[2]);
@@ -73,6 +79,8 @@ final class PclRun {
         do { name = "Run-" + (++next); }
         while (Files.exists(dir.resolve("saves").resolve(name), LinkOption.NOFOLLOW_LINKS));
         attempt++;
+        cleanup = "none";
+        owned = null;
         return name;
     }
 
@@ -82,6 +90,7 @@ final class PclRun {
             throw new IOException("Invalid world location");
         Files.createDirectories(saves);
         var world = Files.createDirectory(saves.resolve(T.world));
+        if (clean) owned = FailedSave.claim(world, session, attempt);
         if (!mode.equals("demo")) return new DataPackConfig(List.of("vanilla"), List.of());
         byte[] data = Files.readAllBytes(dir.resolve(PACK));
         if (!java.util.Arrays.equals(java.util.HexFormat.of().parseHex(BuildInfo.PACK_HASH), digest(data)))
@@ -107,6 +116,8 @@ final class PclRun {
         out.addProperty("attempt", attempt);
         out.addProperty("limit", attempts);
         out.addProperty("world", T.world);
+        out.addProperty("cleanup", cleanup);
+        out.addProperty("deleted_failed", removed);
         out.addProperty("tick", T.tick);
         out.addProperty("elapsed", Math.round(T.sec()*1000)/1000.0);
         out.addProperty("stage", T.tick == 0 ? "loading" : T.credits ? "credits" : T.scene == 3 ?
@@ -124,12 +135,17 @@ final class PclRun {
         var tmp = dir.resolve("status.tmp");
         var path = dir.resolve("status.json");
         Files.writeString(tmp, out.toString());
-        try { Files.move(tmp, path, ATOMIC_MOVE, REPLACE_EXISTING); }
-        catch (AtomicMoveNotSupportedException e) { Files.move(tmp, path, REPLACE_EXISTING); }
-        catch (AccessDeniedException e) {
-            // Another process may be reading the status on Windows.
-            if (state.equals("running")) return;
-            Files.move(tmp, path, REPLACE_EXISTING);
+        // A Windows reader may briefly hold the old status file without delete sharing.
+        for (int i=0;;i++) {
+            try {
+                try { Files.move(tmp, path, ATOMIC_MOVE, REPLACE_EXISTING); }
+                catch (AtomicMoveNotSupportedException e) { Files.move(tmp, path, REPLACE_EXISTING); }
+                break;
+            } catch (FileSystemException e) {
+                if (i>=2 && !Live.manual) return; // refresh on the next update
+                if (i>=20) throw e;
+                java.util.concurrent.locks.LockSupport.parkNanos(2_000_000L);
+            }
         }
         lastWrite = now;
         lastState = state;

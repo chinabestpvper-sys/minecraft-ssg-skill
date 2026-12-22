@@ -71,7 +71,8 @@ def request(path):
     if not path.exists():
         return None
     fields = path.read_text(encoding="ascii").split()
-    if len(fields) != 4 or not re.fullmatch("[a-f0-9]{32}", fields[0]):
+    if (len(fields) not in (4, 5) or not re.fullmatch("[a-f0-9]{32}", fields[0])
+            or (len(fields) == 5 and fields[4] not in ("clean", "keep"))):
         raise ValueError("无效的控制请求。")
     return dict(session=fields[0], mode=fields[1], limit=int(fields[2]), created=int(fields[3]))
 
@@ -124,7 +125,8 @@ def stop(profile):
 def submit(profile, args):
     token = secrets.token_hex(16)
     tmp = profile / "request.tmp"
-    tmp.write_text(f"{token} {args.mode} {args.attempts} {int(time.time())}\n", encoding="ascii")
+    policy = "keep" if args.keep_failed else "clean"
+    tmp.write_text(f"{token} {args.mode} {args.attempts} {int(time.time())} {policy}\n", encoding="ascii")
     tmp.replace(profile / "run.request")
     return token
 
@@ -148,6 +150,7 @@ def main():
         if action in ("start", "arm"):
             sub.add_argument("--mode", choices=["natural", "demo"], default="natural",
                              help="自然规则或演示局（珍珠和线加权、预设龙航线）")
+            sub.add_argument("--keep-failed", action="store_true", help="保留本次失败存档，默认自动清理")
             sub.add_argument("--attempts", type=int, default=1, help="总局数上限 1 到 100，成功即停")
     args = parser.parse_args()
     game = args.game.expanduser().resolve()

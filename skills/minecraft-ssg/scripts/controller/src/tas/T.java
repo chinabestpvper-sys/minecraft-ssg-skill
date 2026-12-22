@@ -27,7 +27,10 @@ public class T{
  static long start;static int tail,prev=-1,scene,delay=0,load;
  static double sec(){return start==0?0:((Live.pauseStart!=0?Live.pauseStart:System.nanoTime())-start)*1e-9;}
  public static void log(Object s){PclRun.journal.printf(Locale.ROOT,"TAS %d:%d/%d %.3f %.3f %.3f %.3f %.1fh %s%n",scene,time,tick,sec(),x,y,z,p==null?0:p.getHealth(),s);}
- public static void fail(String msg){throw new IllegalStateException(msg);}
+ static final class RouteFailure extends IllegalStateException {
+   RouteFailure(String message){super(message);}
+ }
+ public static void fail(String msg){throw new RouteFailure(msg);}
  public static String bag(){String s="";for(int i=0;i<36;i++){var a=p.inventory.getItem(i);if(!a.isEmpty())s+=i+"="+a+(a.isDamageableItem()?"@"+a.getDamageValue():"")+",";}return s;}
  public static void look(double yaw,double pitch){p.yRot+=(float)Math.IEEEremainder(yaw-p.yRot,360);p.xRot=(float)Math.min(90,Math.max(-90,pitch));}
  public static void aim(double X,double Y,double Z){look(Math.toDegrees(Math.atan2(x-X,Z-z)),Math.toDegrees(Math.atan2(p.getEyeY()-Y,dist(X,Z))));}
@@ -317,7 +320,7 @@ public class T{
    }catch(Exception e){
      e.printStackTrace(PclRun.journal);
      log("FAIL "+e);
-     if(stop || tick==0 || Flight.won || End.proof>0 || credits || !(e instanceof IllegalStateException)){
+     if(stop || tick==0 || Live.protectedRun() || !(e instanceof RouteFailure)){
         Live.finish("failed", e.toString());return;
      }
      stop=true;

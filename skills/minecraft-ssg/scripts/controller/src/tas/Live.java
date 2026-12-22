@@ -5,6 +5,7 @@ import java.util.*;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.screens.*;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.level.storage.LevelResource;
 import static org.lwjgl.glfw.GLFW.*;
 
 /** Runs exclusively in a fresh world owned by the local controller. */
@@ -49,14 +50,52 @@ public final class Live {
         failure = reason;
         T.active = false;
         KeyMapping.releaseAll();
-        if (PclRun.attempt >= PclRun.attempts) finish("failed", reason);
+    }
+
+    static boolean protectedRun() {
+        var dragon = Flight.observed;
+        if (dragon != null && (dragon.dragonDeathTime > 0 || dragon.getHealth() <= 1 ||
+                dragon.getPhaseManager().getCurrentPhase() instanceof
+                    net.minecraft.world.entity.boss.enderdragon.phases.DragonDeathPhase)) Flight.won = true;
+        return Flight.won || End.proof > 0 || T.credits || T.c.screen instanceof WinScreen;
+    }
+
+    static boolean stopped(long h) {
+        return glfwWindowShouldClose(h) || glfwGetKey(h, GLFW_KEY_F8) == GLFW_PRESS || PclRun.stopped();
     }
 
     static void restart(Minecraft c) throws Exception {
         KeyMapping.releaseAll();
         c.options.thirdPersonView = 0;
-        if (c.level != null) { c.level.disconnect(); c.clearLevel(); }
+        var server = c.getSingleplayerServer();
+        var owned = PclRun.owned;
+        boolean last = PclRun.attempt >= PclRun.attempts;
+        if (protectedRun() || server == null || server.isPublished() || c.level == null ||
+                !T.world.equals(server.getWorldData().getLevelName())) {
+            finish("failed", failure); return;
+        }
+        if (last && !PclRun.clean) { finish("failed", failure); return; }
+        boolean eligible = PclRun.clean && owned != null && owned.path().equals(
+            server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize());
+        c.level.disconnect();
+        c.clearLevel();
         c.setScreen(new TitleScreen());
+        if (stopped(c.getWindow().getWindow())) { finish("stopped", "player or CLI"); return; }
+        if (protectedRun()) { finish("failed", failure); return; }
+        PclRun.cleanup = "kept";
+        if (eligible && server.isShutdown()) {
+            try {
+                if (owned.remove(c.getLevelSource())) {
+                    PclRun.cleanup = "deleted";
+                    PclRun.removed++;
+                }
+            } catch (Exception ex) {
+                PclRun.cleanup = "error";
+                T.log("Cleanup error " + ex);
+            }
+        }
+        T.log("Failed save " + T.world + " " + PclRun.cleanup);
+        if (last) { finish("failed", failure); return; }
         Course.reset();
         for (var e : defaults.entrySet()) e.getKey().set(null, e.getValue());
         T.world = PclRun.newName();
@@ -80,7 +119,7 @@ public final class Live {
             c.options.pauseOnLostFocus = true;
         }
         long h = c.getWindow().getWindow();
-        if (glfwWindowShouldClose(h) || glfwGetKey(h, GLFW_KEY_F8) == GLFW_PRESS || PclRun.stopped()) {
+        if (stopped(h)) {
             finish("stopped", "player or CLI"); return false;
         }
         if (!T.opened && !(c.screen instanceof TitleScreen)) {
@@ -107,6 +146,7 @@ public final class Live {
             pauseStart = 0;
         }
         if (T.stop) {
+            if (protectedRun()) { finish("failed", failure); return false; }
             PclRun.publish("retrying", failure);
             if (++T.delay >= 18) restart(c);
             return false;

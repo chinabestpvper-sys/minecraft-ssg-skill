@@ -14,12 +14,14 @@ public final class Course {
     static volatile int completed;
     public static Vec3 opening(EnderDragon d,Vec3 normal){
         if(!"demo".equals(PclRun.mode))return normal;
-        if(d.tickCount==505 && dragon==d && active() && Flight.plan!=null && Flight.plan.hit()==565 &&
+        if(dragon==d && active() && Flight.plan!=null &&
+           (PclRun.realtime ? RealtimeFlight.returning(Flight.plan) && RealtimeFlight.turn(d)
+                            : d.tickCount==505 && Flight.plan.hit()==565) &&
            d.getServer()!=null && !d.getServer().isPublished()){
             T.log("CUSTOM COURSE second waypoint "+RETURN);
             return RETURN;
         }
-        if(d.tickCount!=1 || d.level.dimension()!=Level.END || Live.manual || !T.active || T.stop ||
+        if((PclRun.realtime ? dragon==d : d.tickCount!=1) || d.level.dimension()!=Level.END || Live.manual || !T.active || T.stop ||
            T.c==null || T.world==null || !T.world.matches("Run-[0-9]+(-[0-9]+)?"))return normal;
         var s=d.getServer();
         if(s==null || s!=T.c.getSingleplayerServer() || s.isPublished() ||
@@ -30,7 +32,7 @@ public final class Course {
         T.log("CUSTOM COURSE "+run+" first yaw="+HEADING+" target="+DESTINATION);
         return DESTINATION;
     }
-    static void reset(){dragon=null;run=null;completed=0;}
+    static void reset(){RealtimeFlight.reset();dragon=null;run=null;completed=0;}
     static boolean active(){
         return run!=null && run.equals(T.world) && !Live.manual && !T.stop && !T.credits;
     }
@@ -38,6 +40,7 @@ public final class Course {
         var d=dragon;
         if(d==null || d.getServer()!=s)return;
         if(!active() || s.isPublished() || !d.isAlive()){dragon=null;run=null;return;}
+        if(PclRun.realtime){RealtimeFlight.observe(d);RealtimeShot.onContact();return;}
         completed=d.tickCount;
         if(completed==402 || completed==565){
             float a=d.yRot*.017453292f;

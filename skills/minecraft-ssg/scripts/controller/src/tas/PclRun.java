@@ -23,6 +23,7 @@ final class PclRun {
     static volatile String mode = "natural";
     static int attempts, attempt, next, removed;
     static boolean clean;
+    static volatile boolean realtime;
     static String cleanup = "none";
     static FailedSave owned;
     static String session = "";
@@ -52,12 +53,13 @@ final class PclRun {
         Files.move(request, consumed, REPLACE_EXISTING);
         if (Files.size(consumed) > 128) throw new IOException("Bad request length");
         String[] a = Files.readString(consumed).trim().split(" ");
-        if ((a.length != 4 && a.length != 5) || (a.length == 5 && !a[4].matches("clean|keep"))
+        if ((a.length < 4 || a.length > 6) || (a.length == 6 && (!a[5].equals("realtime") || !a[1].equals("demo"))) || (a.length >= 5 && !a[4].matches("clean|keep"))
                 || !a[0].matches("[a-f0-9]{32}") || !a[1].matches("demo|natural")
                 || !a[2].matches("[1-9][0-9]?|100") || !a[3].matches("[0-9]{10,12}"))
             throw new IOException("Invalid run request");
         // Old requests did not authorize cleanup.
-        clean = a.length == 5 && a[4].equals("clean");
+        realtime = a.length == 6;
+        clean = a.length >= 5 && a[4].equals("clean");
         session = a[0];
         mode = a[1];
         attempts = Integer.parseInt(a[2]);
@@ -113,6 +115,7 @@ final class PclRun {
         out.addProperty("updated_ms", now);
         out.addProperty("session", session);
         out.addProperty("mode", mode);
+        out.addProperty("realtime", realtime);
         out.addProperty("attempt", attempt);
         out.addProperty("limit", attempts);
         out.addProperty("world", T.world);

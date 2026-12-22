@@ -2,6 +2,7 @@ package tas;
 import static tas.T.*;
 import static net.minecraft.world.item.Items.*;
 import net.minecraft.core.*;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -56,6 +57,12 @@ public class Front {
     }else if(t%5==1&&!visibleUse(84,72,100,null))RPath.go(82.5,100.5,.33);
    }
    case 9->{
+     if(PclRun.realtime){
+        for(var gear:new Item[]{GOLDEN_CHESTPLATE,GOLDEN_HELMET}){
+          if(count(gear)>0){select(gear);look(60,-62);use();return;}
+        }
+        step(10);return;
+     }
      if(t==1||t==5){select(t==1?GOLDEN_CHESTPLATE:GOLDEN_HELMET);look(60,-62);use();return;}
      if(t>6) step(10);
    }
@@ -78,9 +85,11 @@ public class Front {
     if(collect(COOKED_PORKCHOP,8))return;
     if(collect(PORKCHOP,4))return;
     Pig pig=null;
-    for(var e:w.entitiesForRendering())if(e instanceof Pig a&&a.isAlive()&&!a.isBaby()&&p.distanceTo(a)<36&&(pig==null||a.getId()==target||p.distanceTo(pig)>p.distanceTo(a)&&pig.getId()!=target))pig=a;
+    for(var e:w.entitiesForRendering())if(e instanceof Pig a&&a.isAlive()&&!a.isBaby()&&(!PclRun.realtime || a.getY()>=y-2.4 || p.canSee(a) && a.getY()>68)&&p.distanceTo(a)<36&&(pig==null||a.getId()==target||p.distanceTo(pig)>p.distanceTo(a)&&pig.getId()!=target))pig=a;
     if(t%30==1)log("pig "+(pig==null?"none":pig.position()+" hp="+pig.getHealth()+" fire="+pig.isOnFire()));
-    if(tick>840 && count(COOKED_PORKCHOP)==0)fail("pace: no cooked food after 42s");
+    if(PclRun.realtime){
+      if(t>370 && count(COOKED_PORKCHOP)==0)fail("no accessible cooked food");
+    }else if(tick>840 && count(COOKED_PORKCHOP)==0)fail("pace: no cooked food after 42s");
     if(count(COOKED_PORKCHOP)>=2||count(COOKED_PORKCHOP)>=1&&count(PORKCHOP)>0||((pig==null&&t>240||t>482)&&count(COOKED_PORKCHOP)+count(PORKCHOP)>0)){if(t-done>2)step(14);return;}
     if(t>670){if(count(PORKCHOP)+count(COOKED_PORKCHOP)==0)fail("no food");step(14);return;}if(pig==null){RPath.go(101.5,121.5,1.2);return;}
     target=pig.getId();double xx=pig.getX(),zz=pig.getZ(),d=dist(xx,zz);

@@ -48,6 +48,12 @@ final class LowerTrade {
     }
 
     // Below the first chest, fallen merchants often still have gold in hand.
+    static LowerTrade fromWest() {
+        LowerTrade route=new LowerTrade();
+        route.next(Step.WEST);
+        return route;
+    }
+
     boolean west() {
         for(var e:w.entitiesForRendering()) {
             if(!e.isAlive() || !area(true,e.getX(),e.getY(),e.getZ()))continue;

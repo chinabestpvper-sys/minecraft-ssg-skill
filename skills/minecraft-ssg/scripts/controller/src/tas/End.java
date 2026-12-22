@@ -165,7 +165,7 @@ public final class End {
             if(age()>110 && !Flight.won && Flight.death()==0)fail("not in position");
             return;
         }
-        if(roof==0&&death<62){
+        if(!PclRun.realtime && roof==0&&death<62){
             if(age()<38){c.options.thirdPersonView=1;look(6,80);}
             else{
                 c.options.thirdPersonView=0;
@@ -217,6 +217,7 @@ public final class End {
                     if(time-lined>3){look(0,82);keys("s walk");}
                     return;
                 }
+                if(PclRun.realtime){look(0,20);return;}
                 int d=time-proof;
                 c.options.thirdPersonView=1;
                 if(d<=12)look(-38,18);
@@ -246,7 +247,7 @@ public final class End {
         boolean food=false;
         for(Item a:new Item[]{COOKED_PORKCHOP,COOKED_BEEF,COOKED_MUTTON,COOKED_CHICKEN,COOKED_SALMON,COOKED_COD,COOKED_RABBIT,BREAD,BAKED_POTATO,GOLDEN_CARROT,APPLE,CARROT,PORKCHOP,BEEF,MUTTON,RABBIT,COD,SALMON})if(count(a)>0){food=true;break;}
         if(step==0){
-            if(age()<9||!ready()||x<97||x>104)return;
+            if((PclRun.realtime ? !p.isOnGround() && jump==0 : age()<9)||!ready()||x<97||x>104)return;
             boolean boat=false;
             for(Item a:new Item[]{OAK_BOAT,BIRCH_BOAT,SPRUCE_BOAT,DARK_OAK_BOAT,JUNGLE_BOAT,ACACIA_BOAT})if(count(a)>0){boat=true;break;}
             if(count(ENDER_PEARL)<3||count(BOW)<1||count(ARROW)<1||!boat)fail("insufficient for new route");
@@ -265,7 +266,7 @@ public final class End {
             if(p.isUsingItem()&&snack(false))return;
             double d=dist(-13.06,37.30);
             if(jump!=0){
-                if(time-jump==1 && vy>.315 && arc(-13.06,88.04,37.30)){
+                if((PclRun.realtime || time-jump==1) && vy>.315 && arc(-13.06,88.04,37.30)){
                     jump=0;meal=false;stage(3,"running arc");return;
                 }
                 jump=0;
@@ -318,7 +319,10 @@ public final class End {
             eating=null;
             // The shorter spike needs eight blocks up and eight out on the second pass.
             // Let the planner see the budget on the return pass, when the deck is y=96.
-            if(Course.active() && Course.completed<342 && (Course.completed>211 || count(BONE_BLOCK)+count(CRYING_OBSIDIAN)+count(OAK_PLANKS)+count(GILDED_BLACKSTONE)+count(OBSIDIAN)+count(NETHERRACK)+count(WHITE_WOOL)<29 || p.getHealth()<10.0)){
+            int stock=count(BONE_BLOCK)+count(CRYING_OBSIDIAN)+count(OAK_PLANKS)+count(GILDED_BLACKSTONE)+count(OBSIDIAN)+count(NETHERRACK)+count(WHITE_WOOL);
+            boolean wait=PclRun.realtime ? RealtimeFlight.waitForReturn(stock-9,p.getHealth()) :
+                Course.active() && Course.completed<342 && (Course.completed>211 || stock<29 || p.getHealth()<10.0);
+            if(wait){
                 look(10,58);
                 if(!p.isUsingItem() && p.getHealth()<18 && p.getFoodData().needsFood()){
                     meal=false;snack(false);
@@ -349,7 +353,7 @@ public final class End {
         return n;
     }
     static void pick(){for(var b:usable)if(count(b)>reserve(b)){select(b);return;}fail("no blocks");}
-    static int remain(){return goal.hit()-(Course.active()?Course.completed:Flight.clock);}
+    static int remain(){if(PclRun.realtime)return RealtimeFlight.eta(goal);return goal.hit()-(Course.active()?Course.completed:Flight.clock);}
     static void build(){
         if(y<87.95||remain()<30)fail("lost tower");
         if(p.isUsingItem()&&p.getUseItem().isEdible()){keys("right");return;}
@@ -397,7 +401,7 @@ public final class End {
         if(y<height-.01||n<19)fail("late at deck "+n);
         // Aim across the bridge on the return pass. Facing back along the bridge
         // lets the boat dismount onto a neighbouring block instead of its top.
-        boolean returning=Course.active() && goal.hit()==565;
+        boolean returning=PclRun.realtime?RealtimeFlight.returning(goal):Course.active() && goal.hit()==565;
         double footX=returning?goal.x()+.23:gx+.5;
         double footZ=returning?goal.z()-.045:gz+.5;
         if(!center(footX,footZ,returning?.070:.13)||hypot(vx,vz)>.007)return;
@@ -434,13 +438,14 @@ public final class End {
         Item boat=null;
         for(Item a:new Item[]{OAK_BOAT,BIRCH_BOAT,SPRUCE_BOAT,DARK_OAK_BOAT,JUNGLE_BOAT,ACACIA_BOAT})if(count(a)>0){boat=a;break;}
         if(boat==null)return;
-        if(age()==1)goal=Flight.refine(goal);
+        if(!PclRun.realtime && age()==1)goal=Flight.refine(goal);
         select(boat);aim(goal.x(),height,goal.z());
-        if(age()==1||age()==13)keys("jump");
-        if(y>=height+.99&&(placed==0||time-placed>=2)){use();placed=time;log("place boat "+p.position());}
+        if(PclRun.realtime?p.isOnGround():(age()==1||age()==13))keys("jump");
+        if(y>=height+.99&&(PclRun.realtime ? placed==0||p.getDeltaMovement().y<0 : placed==0||time-placed>=2)){use();placed=time;log("place boat "+p.position());}
     }
     static void shot(){
         int n=remain();
+        if(PclRun.realtime){RealtimeShot.update(goal);return;}
         if(Course.active() && n==1){
             long limit=System.nanoTime()+60000000L;
             while(remain()==1 && System.nanoTime()<limit)
@@ -464,7 +469,8 @@ public final class End {
     }
     static void descend(){
         if(age()>110||y<43)fail("failed recovery");
-        look(goal.angle(),max(-39,4-age()*3));
+        if(PclRun.realtime)look(yaw(.5-x,.5-z),45);
+        else look(goal.angle(),max(-39,4-age()*3));
         if(age()>17&&remain()<=-12&&!Flight.won)fail("missed one shot");
         if(y<80||dist(goal.x(),goal.z())>9)stage(10,"pearl");
     }

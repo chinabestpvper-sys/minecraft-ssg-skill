@@ -182,6 +182,10 @@ public class Fort {
    if(age%35==1)log("Fort step="+step+" t="+age+" y="+y+" slot="+p.getMainHandItem()+" "+p.containerMenu+" health="+p.getHealth());
    if(age>190&&step!=9&&step!=18)fail("Fort stuck "+step+" "+bag());
    if(p.isInLava()){go(7.53,z>15?19.5:9.5,.18,true,true);return false;}
+   if((step==10||step==11) && x<=5.99 && y<71 && z>=9 && z<12.99){
+     lower=LowerTrade.fromWest();
+     stage(18);
+   }
    switch(step){
      case 0->{
        if(x>18||y<30)return false;

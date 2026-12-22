@@ -17,7 +17,7 @@ metadata:
 从本技能目录执行命令，运行环境必须与游戏在同一台电脑上。确定可用的 Python 3.9+ 和 JDK 17+，再按顺序执行。路径有空格时用引号包裹。
 
 1. `python scripts/ssg.py doctor` 检查本机原版。需要时每条命令都指定同一 `--game` 目录。先执行 `python scripts/ssg.py status`，已运行或等待时不要重复启动。
-2. 授权单人自动练习时用 `python scripts/ssg.py start`。要求复现实跑且明确允许珍珠和线加权、预设龙航线时，采用 `python scripts/ssg.py start --mode demo --attempts 1`。只有用户要求连续尝试时再调大次数。使用个人登录身份时改用 `arm` 并通过已有启动器打开 1.16.1-SSG 独立实例。
+2. 授权单人自动练习时用 `python scripts/ssg.py start`。要求复现实跑且明确允许珍珠和线加权、预设龙航线时，采用 `python scripts/ssg.py start --mode demo --attempts 1`。用户要求根据实况决策、不回放逐刻操作，且同意演示设置时，加 `--realtime`。这是固定路线模组辅助，不能称为手动或纯原版。只有用户要求连续尝试时再调大次数。使用个人登录身份时改用 `arm` 并通过已有启动器打开 1.16.1-SSG 独立实例。
 3. 每隔约 3 秒读取 `python scripts/ssg.py status`，核对返回的 session 和状态。仅 `running` 加上持续增加的 tick 能证明控制器正在执行。`paused` 保留现场等玩家返回，`finished` 表示已过字幕且存活回到主世界。`failed`、`stopped` 或连接中断时报告原因。不要把启动成功当作通关。
 4. 用户要求停止时立即用 `python scripts/ssg.py stop`，再检查状态直到收到 `stopped`、已取消或确认进程退出。玩家也可在游戏中按 F8 接手，Esc 暂停。禁止对现有世界、多人服务器或其他游戏进程发送控制。
 

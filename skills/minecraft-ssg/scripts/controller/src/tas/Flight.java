@@ -76,6 +76,13 @@ public final class Flight {
             }
             hp=d.getHealth();
             if(d.dragonDeathTime>0||hp<=1.0f||d.getPhaseManager().getCurrentPhase() instanceof net.minecraft.world.entity.boss.enderdragon.phases.DragonDeathPhase)won=true;
+            if(PclRun.realtime) {
+                if(!won && plan==null && budget>0) {
+                    plan=RealtimeFlight.choose(budget,T.p.getHealth());
+                    if(plan!=null)T.log("LIVE geometry "+plan);
+                }
+                break;
+            }
             if(Course.active()){
                 clock=Course.completed;
                 if(!won && plan==null && budget>0 && clock>=wait){choose(clock);wait=clock+8;}

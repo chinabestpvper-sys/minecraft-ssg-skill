@@ -71,8 +71,9 @@ def request(path):
     if not path.exists():
         return None
     fields = path.read_text(encoding="ascii").split()
-    if (len(fields) not in (4, 5) or not re.fullmatch("[a-f0-9]{32}", fields[0])
-            or (len(fields) == 5 and fields[4] not in ("clean", "keep"))):
+    if (len(fields) not in (4, 5, 6) or not re.fullmatch("[a-f0-9]{32}", fields[0])
+            or (len(fields) == 6 and fields[5] != "realtime")
+            or (len(fields) >= 5 and fields[4] not in ("clean", "keep"))):
         raise ValueError("无效的控制请求。")
     return dict(session=fields[0], mode=fields[1], limit=int(fields[2]), created=int(fields[3]))
 
@@ -126,7 +127,8 @@ def submit(profile, args):
     token = secrets.token_hex(16)
     tmp = profile / "request.tmp"
     policy = "keep" if args.keep_failed else "clean"
-    tmp.write_text(f"{token} {args.mode} {args.attempts} {int(time.time())} {policy}\n", encoding="ascii")
+    driver = " realtime" if args.realtime else ""
+    tmp.write_text(f"{token} {args.mode} {args.attempts} {int(time.time())} {policy}{driver}\n", encoding="ascii")
     tmp.replace(profile / "run.request")
     return token
 
@@ -150,9 +152,12 @@ def main():
         if action in ("start", "arm"):
             sub.add_argument("--mode", choices=["natural", "demo"], default="natural",
                              help="自然规则或演示局（珍珠和线加权、预设龙航线）")
+            sub.add_argument("--realtime", action="store_true", help="按实测位置和实体动作控制高桥一箭，需要 --mode demo")
             sub.add_argument("--keep-failed", action="store_true", help="保留本次失败存档，默认自动清理")
             sub.add_argument("--attempts", type=int, default=1, help="总局数上限 1 到 100，成功即停")
     args = parser.parse_args()
+    if getattr(args, "realtime", False) and args.mode != "demo":
+        parser.error("实时控制当前只支持演示航线，请明确指定 --mode demo。")
     game = args.game.expanduser().resolve()
     profile = (args.instances or game / "versions").expanduser().resolve() / build.PROFILE
     if args.action in ("status", "stop"):

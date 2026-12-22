@@ -41,7 +41,10 @@ public class Road {
             use();st(next);return;
         }
         if(!p.isOnGround())return;
-        if(++steps>=3 && (p.isSprinting() || steps>5)){
+        // A wall can cancel sprint forever. Allow a jump from rest at the third throw.
+        boolean blocked = phase==5 && p.horizontalCollision && Math.hypot(vx,vz)<.06;
+        if(PclRun.realtime ? (p.isSprinting() && Math.hypot(vx,vz)>.11) || blocked :
+                ++steps>=3 && (p.isSprinting() || steps>5)){
             keys("w sprint jump");launched=true;
         }else keys("w sprint");
     }
@@ -96,7 +99,7 @@ public class Road {
             }
             case 5 -> {
                 // Back away from the adjacent wall before the third jump.
-                if(!launched && (x<-62.25 || z>137.45)){
+                if(!launched && (x<-62.25 || z>137.45 || (PclRun.realtime && z<131 && y<75 && p.horizontalCollision))){
                     RPath.go(-60.45,135.35,.72);return false;
                 }
                 double pitch=Math.max(-36.0,Math.min(-26.5,-35.5+Math.max(0,y-75.42)*1.2));

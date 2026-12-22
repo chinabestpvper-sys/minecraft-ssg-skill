@@ -19,14 +19,21 @@ python scripts/ssg.py doctor
 python scripts/ssg.py status
 ```
 
-首次运行看到 `not_built` 很正常。下面两种启动方式只选一种。首次启动自动构建，后续复用已经构建的实例。
+首次运行看到 `not_built` 很正常。下面的启动方式只选一种。首次启动自动构建，后续复用已经构建的实例。
 
 | 命令 | 运行方式 |
 | --- | --- |
 | `python scripts/ssg.py start` | 默认自然模式，保留自然掉落、交易和龙航线，尝试一局。 |
+| `python scripts/ssg.py start --mode demo --realtime --attempts 3` | 在演示设置下按实时位置和实体状态决策，最多三局。也支持 `arm`。 |
 | `python scripts/ssg.py start --mode demo --attempts 3` | 复现实跑设置，珍珠和线交易权重各 200/783，预设末影龙的初始航向和航点，最多三局。 |
 
-两种模式都有自动输入和瞄准，都属于 TAS 辅助练习。演示局保留伤害判定和随机交易，不保证每局都有足够物资或合适的射击窗口。自然模式更依赖运气。单次请求最多 100 局，成功就停。每次重试都会新建世界。
+所有模式都有自动输入和瞄准，均为辅助练习，不可作为手动速通成绩。
+
+使用 `--realtime` 时，模组在游戏更新时读取实时位置、速度、背包、方块和实体，复用固定路线的导航、合成、投珠和搭建逻辑。它通过客户端按键、准星、物品栏点击和原版使用物品接口操作。高桥阶段把实测龙身位置和朝向与飞行预测匹配，用剩余材料和血量选择过桥方向。龙身距离、弓的蓄力、是否在船上及是否落地共同决定输入。松弦必须观测到龙身与预定碰撞点重合。失去跟踪时放弃该次射击。仍有操作冷却、超时和物理预测，没有按绝对游戏刻回放的按键表。
+
+当前实时模式只支持固定种子与预设演示航线，必须显式传入 `--mode demo`。不加 `--realtime` 会沿用原控制器。`status` 输出的 `realtime` 表明本局使用了哪种控制方式。
+
+演示局保留伤害判定和随机交易，不保证每局都有足够物资或合适的射击窗口。自然模式更依赖运气。单次请求最多 100 局，成功就停。每次重试都会新建世界。
 
 **失败存档默认自动清理。** 死亡或路线失败后，控制器退出该局，核对世界目录、本次请求与局号，再用游戏自带的存档锁和删除功能清理，最后一局也适用。已观察到击杀、已通关、玩家接管、主动停止、意外异常或归属不明的世界会保留。不扫描以前的存档。需要保留失败局复盘时，在 `start` 或 `arm` 后加 `--keep-failed`。例如 `python scripts/ssg.py start --keep-failed`。
 
@@ -102,6 +109,6 @@ python scripts/ssg.py stop --game "E:\Games\.minecraft"
 
 ## 6　源码入口
 
-[ssg.py](../scripts/ssg.py) 处理启动和状态查询。[构建脚本](../scripts/controller/build_profile.py) 用本地客户端生成独立版本。[Hooks.java](../scripts/controller/build/Hooks.java) 接入客户端更新、渲染和演示航线。[Live.java](../scripts/controller/src/tas/Live.java) 管理暂停、接管和重试。[T.java](../scripts/controller/src/tas/T.java) 执行按键、准星检测和物品栏交互。[Driver.java](../scripts/controller/src/tas/Driver.java) 调度开局、堡垒、赶路和传送门。[Fort.java](../scripts/controller/src/tas/Fort.java) 与 [LowerTrade.java](../scripts/controller/src/tas/LowerTrade.java) 处理堡垒交易和换位。[FailedSave.java](../scripts/controller/src/tas/FailedSave.java) 核验并清理本局失败存档。[End.java](../scripts/controller/src/tas/End.java) 执行高桥坐船一箭与火箭搭建。
+[ssg.py](../scripts/ssg.py) 处理启动和状态查询。[构建脚本](../scripts/controller/build_profile.py) 用本地客户端生成独立版本。[Hooks.java](../scripts/controller/build/Hooks.java) 接入客户端更新、渲染和演示航线。[Live.java](../scripts/controller/src/tas/Live.java) 管理暂停、接管和重试。[T.java](../scripts/controller/src/tas/T.java) 执行按键、准星检测和物品栏交互。[Driver.java](../scripts/controller/src/tas/Driver.java) 调度开局、堡垒、赶路和传送门。[Fort.java](../scripts/controller/src/tas/Fort.java) 与 [LowerTrade.java](../scripts/controller/src/tas/LowerTrade.java) 处理堡垒交易和换位。[FailedSave.java](../scripts/controller/src/tas/FailedSave.java) 核验并清理本局失败存档。[End.java](../scripts/controller/src/tas/End.java) 执行高桥坐船一箭与火箭搭建。[RealtimeFlight.java](../scripts/controller/src/tas/RealtimeFlight.java) 追踪龙身位置，[RealtimeShot.java](../scripts/controller/src/tas/RealtimeShot.java) 决定实时出手。
 
 请分享本仓库源码或公开的源码 ZIP。不要把本地构建出的客户端、映射、游戏资源、账号目录或存档一起打包。

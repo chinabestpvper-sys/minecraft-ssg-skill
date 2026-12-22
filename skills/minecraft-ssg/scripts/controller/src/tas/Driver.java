@@ -29,7 +29,7 @@ public final class Driver {
         }
         if (scene==1 && stage==Stage.FRONT) {
             // Preserve the original seven-tick entry cadence at the first portal.
-            if ((tick-1)%7!=0) return;
+            if (!PclRun.realtime && (tick-1)%7!=0) return;
             enter(Stage.FORT);
         }
         if (scene==2 && stage!=Stage.DOOR) enter(Stage.DOOR);

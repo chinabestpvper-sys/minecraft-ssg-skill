@@ -227,7 +227,8 @@ public class Fort {
      case 11->{if(z>=11.45&&x>=8.75)stage(12);else walk(9.45,11.95);}
      case 12->{
        if(lower==null && age<5 && count(GOLD_INGOT)>2){select(GOLD_INGOT);look(135,56);T.sync();drop();}
-       if(z>=15.3)stage(lower==null?13:18);else walk(9.45,16.3);
+       if(lower!=null && lower.offerAhead())break;
+       if(z>=15.3)stage(lower==null?13:18);else walk(lower==null?9.45:10.26,16.3);
      }
      case 18->{if(lower.tickTrade()){lower=null;stage(13);}}
      case 13->{if(z>16.6&&count(GOLD_INGOT)>0){select(GOLD_INGOT);look(age%2==0?43:0,17);T.sync();drop();}if(y>=71.95&&z>18.6)stage(14);else walk(6.63,19.34);}

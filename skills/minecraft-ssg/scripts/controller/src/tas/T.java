@@ -26,7 +26,7 @@ public class T{
  static volatile boolean active,opened,stop,credits;
  static long start;static int tail,prev=-1,scene,delay=0,load;
  static double sec(){return start==0?0:((Live.pauseStart!=0?Live.pauseStart:System.nanoTime())-start)*1e-9;}
- public static void log(Object s){PclRun.journal.printf(Locale.ROOT,"TAS %d:%d/%d %.3f %.3f %.3f %.3f %.1fh %s%n",scene,time,tick,sec(),x,y,z,p==null?0:p.getHealth(),s);}
+ public static void log(Object s){PclRun.journal.printf(Locale.ROOT,"SSG %d:%d/%d %.3f %.3f %.3f %.3f %.1fh %s%n",scene,time,tick,sec(),x,y,z,p==null?0:p.getHealth(),s);}
  static final class RouteFailure extends IllegalStateException {
    RouteFailure(String message){super(message);}
  }

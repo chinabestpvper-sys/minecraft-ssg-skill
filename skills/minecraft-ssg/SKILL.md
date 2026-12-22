@@ -1,6 +1,6 @@
 ---
 name: minecraft-ssg
-description: "使用内置本地 TAS 控制器自动运行、停止或复盘 Minecraft Java 1.16.1 单人固定种子速通（SSG）。当用户提到夏末ys、高桥一箭、末地坐船射龙、珍珠上柱、落祭坛搭火箭、两分钟分段或核验通关存档时使用。"
+description: "使用内置的本地模组控制器自动运行、停止或复盘 Minecraft Java 1.16.1 单人固定种子速通（SSG）。当用户提到夏末ys、高桥一箭、末地坐船射龙、珍珠上柱、落祭坛搭火箭、两分钟分段或核验通关存档时使用。"
 metadata:
   author: "抖音轩痕"
 ---

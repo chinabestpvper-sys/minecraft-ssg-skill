@@ -17,6 +17,9 @@ public class Front {
  }
  public static void run(){
   t++;if(t>840)fail("opening stalled "+s);if(t%30==1)log("F"+s+" t="+t+" "+bag()+" "+RCraft.missing);
+  final int minCookedPork = 3;
+  // Recheck the inventory on the way back, at ignition and during portal transit.
+  if(s>=14 && s<=16 && count(COOKED_PORKCHOP)<minCookedPork)fail("not enough cooked pork for Nether");
   switch(s){
    case 0->{if(t>220 && x<65)fail("opening blocked by tree");if(RPath.go(72.62,100.5,.51)&&p.isOnGround())step(1);}
    case 1,2->{
@@ -90,8 +93,9 @@ public class Front {
     if(PclRun.realtime){
       if(t>370 && count(COOKED_PORKCHOP)==0)fail("no accessible cooked food");
     }else if(tick>840 && count(COOKED_PORKCHOP)==0)fail("pace: no cooked food after 42s");
-    if(count(COOKED_PORKCHOP)>=2||count(COOKED_PORKCHOP)>=1&&count(PORKCHOP)>0||((pig==null&&t>240||t>482)&&count(COOKED_PORKCHOP)+count(PORKCHOP)>0)){if(t-done>2)step(14);return;}
-    if(t>670){if(count(PORKCHOP)+count(COOKED_PORKCHOP)==0)fail("no food");step(14);return;}if(pig==null){RPath.go(101.5,121.5,1.2);return;}
+    if(count(COOKED_PORKCHOP)>=minCookedPork){if(t-done>2)step(14);return;}
+    if(t>670)fail("not enough cooked pork for Nether");
+    if(pig==null){RPath.go(101.5,121.5,1.2);return;}
     target=pig.getId();double xx=pig.getX(),zz=pig.getZ(),d=dist(xx,zz);
     if(d>2.6){RPath.go(xx,zz,1.9);return;}
     if(d<1.15){look(Math.toDegrees(Math.atan2(x-xx,zz-z)),35);keys("s walk");return;}
